@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Record;
 use App\Report;
 use App\ReportSummary;
+use App\StatusChange;
 use App\FailedJob;
 
 use Carbon\Carbon;
@@ -40,6 +41,9 @@ class CleanOldData implements ShouldQueue
         
         $count = ReportSummary::where("time", "<", $max_age)->delete();
         logger()->info("Deleted $count report summaries");
+
+        $count = StatusChange::where("time", "<", $max_age)->delete();
+        logger()->info("Deleted $count status changes");
         
         $count = FailedJob::where("failed_at", "<", Carbon::createFromTimestamp($max_age))->delete();
         logger()->info("Deleted $count failed jobs records");

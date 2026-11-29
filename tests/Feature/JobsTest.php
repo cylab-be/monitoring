@@ -12,6 +12,7 @@ use App\Report;
 use App\ReportSummary;
 use App\Server;
 use App\Status;
+use App\StatusChange;
 
 use Carbon\Carbon;
 
@@ -124,6 +125,11 @@ class JobsTest extends TestCase
             ["server_id" => $server->id, "time" => $now, "status_code" => 0, "reports" => "[]"],
         ]);
 
+        DB::table('status_changes')->insert([
+            ["server_id" => $server->id, "status" => 0, "time" => $old],
+            ["server_id" => $server->id, "status" => 1, "time" => $now],
+        ]);
+
         DB::table('failed_jobs')->insert([
             ["connection" => "redis", "queue" => "default", "payload" => "{}",
              "exception" => "old", "failed_at" => Carbon::createFromTimestamp($old)],
@@ -136,6 +142,7 @@ class JobsTest extends TestCase
         $this->assertEquals("new", DB::table('records')->soleValue("data"));
         $this->assertEquals("new", DB::table('reports')->soleValue("title"));
         $this->assertCount(1, ReportSummary::all());
+        $this->assertCount(1, StatusChange::all());
         $this->assertCount(1, FailedJob::all());
     }
 
