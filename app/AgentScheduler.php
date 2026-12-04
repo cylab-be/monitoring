@@ -166,15 +166,25 @@ class AgentScheduler
     /**
      * Get the last report for each label.
      *
+     * Fetches the most recent report (within the last 24h) of every
+     * known label in a single query.
+     *
      * @return Collection<Report> last report for each label
      */
     public function lastReportsOf(Server $server) : Collection
     {
-        $reports = new Collection();
-        foreach ($this->agentLabel() as $label) {
-            $reports->push($this->lastReportOf($server, $label));
-        }
-        return $reports->filter();
+        $start = time() - 24 * 3600;
+
+        $lastIdPerLabel = Report::selectRaw("MAX(id) as report_id")
+                ->where("server_id", $server->id)
+                ->where("time", ">", $start)
+                ->whereIn("label", $this->agentLabel())
+                ->groupBy("label");
+
+        return Report::joinSub($lastIdPerLabel, "last_reports", "reports.id", "=", "last_reports.report_id")
+                ->orderBy("reports.id")
+                ->get()
+                ->values();
     }
 
     public function lastReportOf(Server $server, string $label) : ?Report
