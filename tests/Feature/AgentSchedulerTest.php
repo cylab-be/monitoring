@@ -13,6 +13,7 @@ use App\Server;
 use App\Status;
 use App\StatusChange;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,17 +64,20 @@ class AgentSchedulerTest extends TestCase
         $scheduler = AgentScheduler::get();
         $sensorCount = $scheduler->sensors()->count();
         $this->assertGreaterThan(0, $sensorCount);
+        Cache::flush();
 
         // with no server, the "max(2, ...)" floor applies
         $this->assertEquals(2 * 2 * $sensorCount, $scheduler->throttlingTreshold());
 
         // one server does not change the threshold (floor is 2)
         $this->createServer("srv01");
+        Cache::flush(); // invalidate the cached server count
         $this->assertEquals(2 * 2 * $sensorCount, $scheduler->throttlingTreshold());
 
         // with more than 2 servers, the count takes over
         $this->createServer("srv02");
         $this->createServer("srv03");
+        Cache::flush();
         $this->assertEquals(3 * 2 * $sensorCount, $scheduler->throttlingTreshold());
     }
 

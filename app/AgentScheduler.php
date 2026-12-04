@@ -6,6 +6,7 @@ use App\Jobs\RunAgent;
 use App\Server;
 use App\Sensor\StatusChangeDetector;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
@@ -107,7 +108,8 @@ class AgentScheduler
 
     public function throttlingTreshold() : int
     {
-        return max(2, Server::count()) * 2 *  $this->sensors()->count();
+        $serverCount = Cache::remember('server_count', 60, fn() => Server::count());
+        return max(2, $serverCount) * 2 *  $this->sensors()->count();
     }
 
     // ------------------ SCHEDULING of agents
